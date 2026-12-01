@@ -23,6 +23,14 @@
 
 ## 구조
 
+에이전트와 Agent Skill 패키지를 중심으로 본 전체 구성입니다. 원본은 draw.io 파일 [monoonom-architecture.drawio](images/monoonom-architecture.drawio)이고, 그림은 그 파일을 렌더링한 것입니다(draw.io에서 열어 고친 뒤 PNG로 다시 내보내면 됩니다).
+
+![MoNooNoM 아키텍처](images/monoonom-architecture.png)
+
+- **Agent Skill 패키지**(보라색 점선): `SKILL.md`와 `references/`는 에이전트가 읽어서 컨텍스트에 넣고, `scripts/`(xl.py, 서버, 계산 작업자)는 읽지 않고 실행하며, `assets/web/`은 서버가 미리보기 페이지로 제공합니다.
+- **로컬 서버**가 문서를 소유하고, 에이전트(`xl.py` → HTTP)와 미리보기(SSE·ops)의 변경을 한 순서로 합칩니다. 파일 입출력은 `fileio.py`(DRM 훅)를 거칩니다.
+- 컴퓨터 밖으로 나가는 경로는 에이전트가 읽은 내용이 모델 제공자로 가는 것 하나입니다(빨간 점선).
+
 ```
 .agents/skills/monoonom/          ← Agent Skill 패키지 (원본)
   SKILL.md                         이식 가능판 (명세 필드만)
