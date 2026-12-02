@@ -2,6 +2,7 @@
 
 최신 항목이 위에 온다.
 
+- 2026-12-02: 별도 프로젝트(데이터 조회·연결·관계 관리) 설계 화이트보드를 draw.io와 PNG로 보관 (→ docs/designs/data-platform/README.md)
 - 2026-12-01: 아키텍처 다이어그램 — 에이전트·Agent Skill 패키지 중심 구성도를 draw.io 원본과 PNG로 추가 (→ docs/dev/development.md "구조")
 - 2026-11-11: 변경 기록 패널 — 보기 > 변경 기록(상태 표시줄 "에이전트 작업 중" 클릭으로도), 연 뒤의 모든 변경을 누가·어디를 기준으로 보여 주고 변경별 되돌리기(에이전트 변경 포함, 같은 셀이 이후에 바뀌었으면 확인), 범위 클릭 이동, 필터 (→ docs/dev/skill-implementation.md)
 - 2026-11-11: 외부 전송 점검과 차단 — 미리보기에 CSP(이 서버만 접속), 링크 Ctrl+클릭은 http·https·mailto만 `noreferrer`로(통합 문서 안 위치는 그 자리에서, `javascript:`·파일 경로는 열지 않음), 보안 가이드에 "네트워크" 절 (→ docs/guide/security.md, docs/dev/skill-implementation.md)
