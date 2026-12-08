@@ -20,7 +20,7 @@ and most accept `--json`.
 | `serve [--port P] [--idle-timeout S] [--no-sandbox] [--allow-host H]` | Starts a detached server for the workspace or reuses the running one. Picks the first free port from 8765. Prints the page URL with the workspace token (`http://localhost:PORT/#t=TOKEN`, also in `status`); the token stays the same across restarts (`.monoonom/token`); `serve --new-token` (server stopped) issues a new one, after which old preview URLs stop working. `status --brief` omits the token. Stops after S seconds (default 3600) with no clients/requests; dirty workbooks are written to `.monoonom/recovery/` first. |
 | `serve --foreground [--exit-with-parent]` | Runs in the current process (used by `.claude/launch.json`); exits when the parent exits. |
 | `url [--bare]` | The preview URL with its token (`http://localhost:PORT/#t=TOKEN`), to give the user verbatim. `--bare`: the URL line only. Exit 3 if not running. |
-| `status [--brief]` | URL, pid, open workbooks. Exit 3 if not running (`--brief` always exits 0). |
+| `status [--brief] [--overview]` | URL, pid, open workbooks. Exit 3 if not running (`--brief` always exits 0). `--brief --overview` also prints `describe` of every open workbook (the Claude Code skill shows this when it loads). |
 | `stop [--force]` | Refuses (exit 4) while a workbook has unsaved changes unless `--force`. |
 | `launch-config [--port P]` | Adds/updates the `monoonom` entry in `.claude/launch.json` (Claude Code desktop preview owns the process). |
 
@@ -50,7 +50,7 @@ leaves the `.csv` unchanged. `save --as x.csv` (or `x.tsv`) writes only the acti
 
 | Command | Notes |
 |---|---|
-| `describe` | Per sheet: used range, cell/formula counts, header row, column types, freeze, filter, merges, charts (id, type, anchor, data refs), defined names, calc status. |
+| `describe` | Per sheet: used range, cell/formula counts, header row, column types, data rows, the values of text columns with up to 12 distinct values (keys for summaries), two sample rows, freeze, filter, merges, charts (id, type, anchor, data refs), defined names, calc status. |
 | `read RANGE [--what values\|raw\|formulas\|all] [--max N]` | `values`: dates as ISO text; `raw`: serial numbers; `formulas`: formula text or value; `all`: value + formula + style. Full-column ranges are cut to the used area; output stops at `--max` rows (default 200) and prints the remaining range. |
 | `changes [--since V] [--actor user\|agent]` | Batches after version V: who, label, batch id, changed ranges. An undo (yours, or the user's from the preview's Change History panel) is labelled `undo: …`; `--json` gives `undoOf` (the batch it undid). |
 | `selection` | The user's current selection in each preview window (most recent first). |
@@ -109,7 +109,7 @@ changed: Sheet1!C7 …`. With `--json` these are `userChanges` and `overwroteUse
 | `chart ls` / `chart rm ID [--sheet S]` | `ls` lists every sheet's charts (a pivot chart says "pivot chart of 'NAME'") with one line per series: name cell, X (categories, or x values for scatter) and Y (values) ranges; `rm` finds the id on any sheet. Ids are not stored in the file: they change when the workbook is reopened or the server restarts, so run `chart ls` again before `set`/`rm`. |
 | `goto RANGE [--sheet S]` | Moves the user's preview to the sheet/range (does not change the workbook). |
 | `view [--zoom PCT] [--formulas\|--no-formulas] [--follow on\|off]` | Preview zoom and formula display. `--follow`: whether open previews follow your edits (switch to the workbook/sheet and scroll to the cells; default on, the user can toggle it in the status bar). Off: the user works independently and your cells are outlined. |
-| `apply FILE\|- [--label TEXT]` | Several edits as one batch; see `edits.md`. |
+| `apply FILE\|- [--label TEXT]` | Many edits in one call (`-` reads stdin, e.g. a heredoc); see `edits.md`. Also creates pivot tables (`{"op": "pivot"}`). Ends with `results:` — each formula range's cell count, errors (with cells) and sample values. If an edit fails after others were applied, the error says which edits were applied and from which one to resend. |
 | `undo BATCH [--force]` | Refuses if those cells were changed again later, unless `--force`. |
 
 ## Exit codes

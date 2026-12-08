@@ -13,168 +13,128 @@ compatibility: >
   Claude Code on the user's machine with Python 3.9+; binds a port on 127.0.0.1. Optional
   Node.js 18+ computes formulas when no preview is open.
 metadata:
-  version: "0.3"
+  version: "0.4"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/scripts/xl.py *) Bash(python ${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/scripts/xl.py *)
 ---
 
 # MoNooNoM (Claude Code)
 
-Server status right now (the preview URL with its token comes from `xl.py url`):
-!`python3 ${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/scripts/xl.py status --brief || true`
+Server and open workbooks right now (the preview URL with its token comes from `xl.py url`):
+!`python3 ${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/scripts/xl.py status --brief --overview || true`
 
 A local web spreadsheet shared by the agent and the user. The bundled Python server owns every
 open workbook: the agent edits it with `scripts/xl.py`, the user edits it in the preview pane, and
-both see each other's changes immediately. All file reads and writes are done by Python, never by
-the browser, which keeps DRM-protected files working.
+both see each other's changes immediately. All file reads and writes go through Python.
 
 Run commands as `python3 ${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/scripts/xl.py <command>` (written `xl.py` below), **from the
-user's workspace (project folder) as the current directory — never `cd` into the skill folder**. The
-workspace is where the server keeps its state (`.monoonom/`), which files it may open, and what
-relative file paths are resolved against. If the shell is elsewhere, `cd` to the workspace first or
-pass `--root <workspace>`; xl.py refuses to run with the skill folder as its workspace (exit code 2).
+user's workspace (project folder) as the current directory — never `cd` into the skill folder** (the
+workspace holds the server state `.monoonom/` and is where relative paths resolve; or pass
+`--root <workspace>`).
 
-## Preview URL (always with its token)
+## Work in few calls
 
-Give the user **exactly the URL that `xl.py serve` or `xl.py url` prints**, copied verbatim, including
-the `#t=…` token at the end. Never write `http://localhost:PORT/` yourself or shorten the URL: without
-the token the page loads but no workbook opens. If you no longer have the URL, run `xl.py url`.
+Every tool call is a model turn, so plan the whole request and send it at once:
 
-## Workflow
+1. **One look**: the overview above is what `xl.py describe` prints for each open workbook; if it
+   lists the workbook, plan from it and skip `describe`. It shows every sheet's used range, header, column types, data rows,
+   the values of short text columns (the keys for summaries) and two sample rows. Plan from it;
+   `read` only cells it does not show.
+2. **One `apply`** with every change, sent through stdin in a single shell call:
+   `xl.py apply - <<'EOF'` … `EOF` (ops below). It runs in order; added sheets exist for later ops.
+3. **Trust its report**: `apply` ends with `results:` — each formula range's cell count, errors
+   (with the cells) and sample values. No errors: you are done, do not read back to check. Errors:
+   fix them with one more `apply`.
+4. **Answer briefly**: what was added where. Put several independent commands in one shell call
+   (`a && b`) rather than one call each.
+
+```json
+[
+  {"op": "addSheet", "name": "Summary"},
+  {"op": "set", "range": "Summary!A1", "values": [["Region", "Revenue"], ["East"], ["West"]]},
+  {"op": "set", "range": "Summary!B2:B3", "values": "=SUMIFS(Sales!$G:$G,Sales!$B:$B,A2)"},
+  {"op": "format", "range": "Summary!B2:B3", "set": {"nf": "#,##0"}},
+  {"op": "chart", "data": "Summary!A1:B3", "type": "bar", "title": "Revenue", "at": "Summary!D2"},
+  {"op": "pivot", "source": "Sales!A1", "rows": "Region", "cols": "Product", "values": "Revenue:sum", "at": "Pivot!A3"},
+  {"op": "chart", "pivot": true, "type": "bar", "at": "Pivot!J3"},
+  {"op": "removeDuplicates", "range": "Customers!A1:D41", "columns": "B"},
+  {"op": "freeze", "sheet": "Customers", "cell": "A2"},
+  {"op": "filter", "range": "Customers!A1:D41"}
+]
+```
+
+- `set` with one formula over a range fills it, shifting relative references per cell. `values` may
+  also be a 2-D array (a block from its first cell) or one value.
+- `pivot` makes a real pivot table (a missing sheet is created; `rows`/`values` take several fields,
+  comma-separated; `"lang": "ko"` for Korean labels). `{"op": "chart", "pivot": true}`
+  charts the pivot made just before (one row field). Prefer a pivot when the user asks for one; for a
+  summary they will edit, use formulas.
+- Charts: `type` bar, barH, barStacked, line, area, pie, doughnut, scatter (first column X), radar;
+  options `title`, `xTitle`, `yTitle`, `legend`, `width`, `height`.
+- `removeDuplicates` deletes whole rows of its range: add helper columns first and include them.
+- More ops (sort, clear, merge, colWidth, autofit, insertRows, copy, replace, comment, name,
+  chartUpdate, filterColumn, …): `${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/references/edits.md`. Single commands such as `xl.py write`,
+  `fill`, `format`, `chart add` also exist (`${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/references/cli.md`).
+
+## Analysis: in the workbook, with formulas
+
+Calculate, summarize, look up, clean and reshape **with Excel formulas in the workbook**, so results
+stay live, show in the preview and work in Excel. Do not compute in Python and paste values.
+
+- Summaries: a column of keys (from `describe`'s values) with `SUMIFS`/`COUNTIFS`/`AVERAGEIFS`/
+  `MAXIFS` next to it, or `SUMPRODUCT((YEAR(A2:A99)=2025)*(MONTH(A2:A99)=E2)*G2:G99)` for conditions
+  on dates. Statistics: `AVERAGE`, `MEDIAN`, `STDEV.S`, `PERCENTILE.INC`, `CORREL`, `SLOPE`,
+  `INTERCEPT`, `RSQ`. Per group, in forms Excel computes without array entry:
+  `AGGREGATE(17,6,G2:G99/(B2:B99="East"),2)` (median; `16,6,…,0.9` = 90th percentile) and
+  `SQRT(SUMPRODUCT((B2:B99="East")*(G2:G99-AVERAGEIFS(…))^2)/(COUNTIFS(…)-1))` (sample st. dev.).
+- Lookups and top-N: `XLOOKUP` or `INDEX`/`MATCH`, `LARGE`/`SMALL`, `RANK.EQ`.
+- No dynamic-array functions (`UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `SEQUENCE`): they do not spill
+  here (only the top-left value shows). Write unique keys as values instead.
+- Cleaning: `TRIM`, `CLEAN`, `PROPER`/`UPPER`, `SUBSTITUTE`, `TEXTBEFORE`/`TEXTAFTER`, `VALUE`,
+  `IFERROR`, in helper columns rather than over the source data.
+- Constants the user may change (rates, thresholds) go in labelled input cells, referenced as `$B$1`.
+- `describe` reports functions this engine cannot calculate; a new formula using one shows `#NAME?`.
+- Python only when formulas cannot express it or the user asks for static values; then say so.
+
+## Starting, opening, saving
 
 1. **Start**: in Claude Code desktop run `xl.py launch-config`, then start the "monoonom" preview
    (the app owns the server and stops it with the session). In a terminal session run `xl.py serve`
    and give the user the URL it prints (see Preview
-   URL above) to open in the preview pane. If it exits with code 6, a Python package is missing: ask
-   the user before running the printed `pip install -r scripts/requirements.txt` command, then retry.
-2. **Open**: `xl.py open report.xlsx` — the preview shows the file (a tab in every preview window); run
-   it again to bring an already open file to the front. If the user is typing in a cell, its tab is
-   only marked.
-   `xl.py ls` lists Excel files in the workspace.
-3. **Understand before editing**: `xl.py describe` (sheets, used range, header row, column types,
-   charts), then `xl.py read 'Sheet1!A1:F20'` for just the range you need. Avoid reading whole
-   sheets; `read` stops at 200 rows and prints where to continue.
-4. **Edit**: use the specific commands below, or `xl.py apply edits.json` for several changes at once
-   (one undoable batch). Every edit prints a batch id; `xl.py undo BATCH` reverts it.
-5. **Check the user's side**: the user may be editing at the same time. Before changing an area the
-   user is working on, run `xl.py changes --since VERSION --actor user` and `xl.py selection`
-   ("this part" usually means the user's current selection). Each edit's output also starts with
-   `note: since your last command the user changed …` lines, and with a `warning:` when the edit
-   replaced cells the user had just changed; then tell the user and offer `xl.py undo BATCH`.
-   The user can also undo any of your changes from the preview (View > Change History); such an
-   undo shows up in that note as the user's `undo: …` change, so do not redo it unasked.
-6. **Save only when the user asks** (or agreed): `xl.py save` or `xl.py save --as new.xlsx`.
-   The previous file is backed up to `.monoonom/backups/` first. `.xls` files are read-only: saving
-   one writes `NAME.xlsx` next to it, so tell the user the new file name. A `.csv`/`.tsv` file
-   opens as one sheet and a plain `save` likewise writes `NAME.xlsx` (the `.csv` stays unchanged);
-   `save --as NAME.csv` writes only the active sheet's values, so use it only when asked.
+   URL below) to open in the preview pane. Exit code 6 means a Python package is missing: ask the
+   user before running the printed `pip install -r scripts/requirements.txt`, then retry.
+2. **Open**: `xl.py open report.xlsx` shows it in every preview window (again: brings it to the
+   front). `xl.py ls` lists workbooks.
+3. **Save only when the user asks**: `xl.py save` or `save --as new.xlsx` (the old file goes to
+   `.monoonom/backups/`). `.xls` saves as `NAME.xlsx`; a `.csv`/`.tsv` file saves as `NAME.xlsx`
+   unless saved `--as x.csv`, which writes the active sheet's values only.
 
-Leave the server running when done so the user can keep working; it stops itself after an hour
-without clients. Use `xl.py stop` only on request (it refuses while there are unsaved changes).
+Leave the server running when done (it stops after an hour without clients); `xl.py stop` only on
+request.
 
-## Analysis and data processing: in the workbook, with formulas
+**Preview URL**: give the user exactly the URL `xl.py serve` or `xl.py url` prints, including the
+`#t=…` token. Never write `http://localhost:PORT/` yourself: without the token no workbook opens.
 
-When the user asks to calculate, summarize, aggregate, look up, clean or reshape data, do it **in the
-workbook with Excel formulas** so the result stays live, can be checked in the preview and still
-works when the file is opened in Excel. Do not compute it in Python (pandas, scripts) and paste the
-values in.
+## The user edits the same workbook
 
-- Aggregates and summaries: `SUMIFS`, `COUNTIFS`, `AVERAGEIFS`, `MAXIFS`/`MINIFS`, `SUMPRODUCT`;
-  a summary table = a column of unique keys plus `SUMIFS` next to it (`fill` copies the formula down).
-- Lookups and joins: `XLOOKUP` (or `INDEX`/`MATCH`); ranking and top-N: `RANK.EQ`, `LARGE`/`SMALL`
-  with `INDEX`/`MATCH` for the matching labels.
-- No dynamic-array functions (`UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `SEQUENCE`): their results do not
-  spill here (only the top-left value shows) and are saved as single-cell formulas. For a list of
-  unique keys, `read` the column and write the keys as values, then `SUMIFS`/`COUNTIFS` next to them.
-- Cleaning and reshaping: `TRIM`, `CLEAN`, `UPPER`/`PROPER`, `SUBSTITUTE`, `LEFT`/`MID`/`RIGHT`,
-  `TEXTBEFORE`/`TEXTAFTER`, `VALUE`/`DATEVALUE`, `IF`/`IFS`/`IFERROR`; add helper columns rather
-  than overwriting the source data.
-- Write one formula with relative references and `fill` it over the range instead of writing each
-  cell; then `read` a few result cells to check the values.
-- Put constants the user may want to change (thresholds, bin edges, rates, targets) in labelled
-  input cells and refer to them (`$B$1`) instead of typing them into formulas.
-- Before finishing, `read --what formulas` the result cells: anything derived from other cells must
-  be a formula, not a typed number.
-- Use only functions this engine calculates: `describe` reports unsupported ones, and a new formula
-  with one shows `#NAME?` here (Excel still calculates it). Prefer a supported equivalent.
-- Python is the exception: only when Excel functions cannot express it (e.g. fetching external data,
-  heavy statistics, more rows than a sheet allows) or the user asks for static values. Then say so,
-  and write the inputs and results into clearly labelled cells.
+- "This part" / "what I selected": `xl.py selection`. What the user changed: `xl.py changes --since
+  VERSION --actor user`.
+- Edit output may start with `note: since your last command the user changed …`, or `warning:` when
+  your edit replaced cells the user had just changed: tell the user and offer `xl.py undo BATCH`.
+- The user can undo your changes from the preview (View > Change History); it shows in that note as
+  their `undo: …`. Do not redo it unasked. Every edit prints its batch id for `xl.py undo`.
 
-## Commands
+## Good to know
 
-| Task | Command |
-|---|---|
-| Write values (a row) | `xl.py write B2 100 200 '=B2+C2'` (`--down` for a column) |
-| Write a block | `xl.py write A1 --data '[["Name","Qty"],["Apple",3]]'` or `--tsv file.tsv` |
-| Fill a range with one formula | `xl.py fill 'D2:D100' '=B2*C2'` (relative refs shift per row) |
-| Clear | `xl.py clear A1:C9 --what contents\|formats\|comments\|all` |
-| Format | `xl.py format A1:F1 b=true bg=#DDEBF7 ha=center nf='#,##0' --border outline` |
-| Column width / row height | `xl.py width A:C 14` (characters), `xl.py height 1 24` (points) |
-| Merge / freeze / filter | `xl.py merge A1:F1`, `xl.py freeze B2`, `xl.py filter A1:F50` (`off`) |
-| Insert / delete rows, columns | `xl.py rows insert 5 --count 2`, `rows delete 5:7`, `cols insert C`, `cols delete C:D` |
-| Insert / delete cells (shift) | `xl.py cells insert B2:C3 --shift down`, `cells delete B2 --shift left` |
-| Sort / remove duplicates | `xl.py sort A1:F50 --by C:desc --by A`, `xl.py dedupe A1:F50 --columns A,C` |
-| Filter conditions | `xl.py filter col B --where '>150'`, `filter col A --values 'Seoul\|Busan'`, `filter clear`, `filter reapply` |
-| Copy / paste special / move | `xl.py copy A1:C5 E1 [--what values\|formats\|formulas] [--transpose]`, `xl.py move A1:C5 E1` |
-| Series (fill handle) | `xl.py series A2:A3 A2:A50` (1,2→…, Mon→Tue, Item1→Item2, dates +1) |
-| Find / replace | `xl.py find '*Seoul*'`, `xl.py replace old new --all [--in formulas]` |
-| Notes, links, autofit | `xl.py comment B2 'Check'`, `xl.py link A1 https://… --text Site`, `xl.py autofit A:F` |
-| Format copy, decimals | `xl.py format-copy A1:F1 A20:F20`, `xl.py decimals B2:B9 +1` |
-| Sheets | `xl.py sheet add Summary`, `rename Old New`, `rm`, `copy`, `move Name 1`, `hide`/`unhide`, `color Name #FF0000`, `gridlines Name off` |
-| Pictures | `xl.py image add logo.png --at H2 [--width 200]` (a picture file in the workspace; the user can also paste pictures in the preview), `image ls`, `image set ID --at B20 --width 300`, `image rm ID` |
-| Charts | `xl.py chart add 'A1:C13' --type line --title 'Monthly' --at H2`, `chart set ID --title … --to-type bar --data A1:D13` (`--switch` swaps rows/columns), `chart ls`, `chart rm ID`. Chart ids change whenever the file is reopened or the server restarts: run `chart ls` before `chart set/rm` instead of reusing an older id |
-| Preview URL (with token) | `xl.py url` |
-| Show the user something | `xl.py goto 'Sheet2!B10'` (moves the preview), `xl.py view --zoom 150 --formulas` |
-| Follow mode | The preview follows your edits to their sheet and cells by default (`xl.py view --follow on\|off`); when off, your cells are only outlined |
-| History / undo | `xl.py changes --since 0`, `xl.py undo BATCH` |
-
-Tables do not have to start at A1. Give filter/sort/chart/dedupe a single cell or whole columns and
-they use the table there (the contiguous block, without a Total row under it); an explicit
-multi-cell range is used as given. `describe` lists each table with its header and totals rows.
-
-Pivot tables in the file are kept and listed by `describe` / `xl.py pivot ls` (range, source,
-fields). Their output cells cannot be edited, sorted or cut through by row/column inserts (the
-command fails with exit code 4 and says why): change the pivot's source data instead, then run
-`xl.py pivot refresh [NAME]` to recompute its values here (one undoable batch; it prints notes,
-e.g. new items that only Excel can add rows for). Saving makes Excel refresh the pivot when it
-opens the file either way. Inserting rows/columns above or left of a pivot moves it.
-To make one: `xl.py pivot add 'Data!A1' --rows Region --cols Product --values Sales:sum
-[--filters Quarter] --at 'Pivot!A3'` (fields are the source's header names; a missing sheet is
-created; several `--rows`/`--values` separated by commas; with `--cols` only one value field; `--lang ko` for Korean labels when the user works
-in Korean Excel). It is written in tabular form and saved as a real pivot table that Excel rebuilds when it opens the
-file. Prefer a pivot when the user asks for one; for a summary they will edit, use formulas.
-Pivot charts (`chart ls` says "pivot chart of 'NAME'") stay linked to their pivot when edited; their
-data range, row/column switch and scatter type cannot be changed (change the pivot). To make one:
-`xl.py chart add --pivot NAME [--type line] [--at 'S!H2']` (pivots with one row field).
-
-Row/column inserts, deletes and sorts move formulas, chart ranges, merges and the filter range just
-like Excel, everywhere in the workbook. If the user edits cells at the same moment, their edits are
-moved to the shifted position automatically.
-
-Values are interpreted like typing into Excel: `=` starts a formula, `2026-03-15` becomes a date,
-`15%` a percentage, `1,234` a number, `'007` stays text. Pass `--raw` to keep strings as text.
-`read` shows dates as `YYYY-MM-DD`; `--what text` shows exactly what the grid displays (number
-formats applied, needed for filter `--values`); `--what raw|formulas|all` shows serials, formulas or styles.
-
-Format keys: `b i u st` (bold, italic, underline, strike), `fs` size (1-409), `ff` font (`xl.py fonts` lists the installed ones), `fc` font color,
-`bg` fill, `ha` left/center/right, `va` top/center/bottom, `wrap`, `ind`, `nf` number format.
-Chart types: bar, barH, barStacked, line, area, pie, doughnut, scatter, radar.
-
-When several workbooks are open, add `--doc NAME_OR_ID`. Add `--json` for machine-readable output.
-Full option list: `${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/references/cli.md`. Batch edit format for `apply`: `${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/references/edits.md`.
-
-## Formula results
-
-Formula values come from the open preview (the browser calculates). If no preview is open, Node.js
-computes them; without Node, `read` marks values as stale and they may be the file's last saved
-results — then ask the user to open the preview.
-
-Functions the engine cannot calculate (LAMBDA, VBA user functions, newer Excel functions) are
-reported when the file opens and in `describe`. Those cells show the file's last result and are
-saved with their original formula unchanged as long as the formula is not edited; tell the user
-before changing such a formula, since its result can then only be calculated by Excel.
-
-## Exit codes and problems
-
-0 ok, 2 usage (e.g. ambiguous `--doc`), 3 server not running, 4 conflict (file changed on disk,
-name exists, unsaved changes), 5 file/DRM/sheet not found, 6 Python package missing. See `${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/references/troubleshooting.md`.
+- Values are read like typing into Excel: `=` formula, `2026-03-15` date, `15%`, `1,234`; `'007`
+  stays text. `read` shows dates as `YYYY-MM-DD`; `--what text|formulas|all` for displayed text,
+  formulas or styles; `read` stops at 200 rows (`--max N`).
+- Tables need not start at A1: give sort/filter/chart/dedupe one cell or whole columns and they use
+  the table there.
+- Pivot output cells are read-only: change the source, then `xl.py pivot refresh [NAME]`.
+- Chart ids change when the file is reopened: `xl.py chart ls` before `chart set`/`rm`.
+- Formula results come from the open preview, else from Node.js; without both `read` marks them
+  stale (ask the user to open the preview). Functions only Excel computes keep the file's last result.
+- Several open workbooks: add `--doc NAME_OR_ID`. `--json` gives machine-readable output.
+- Exit codes: 0 ok, 2 usage, 3 server not running, 4 conflict (file changed on disk, name exists,
+  unsaved changes), 5 file/DRM/sheet not found, 6 Python package missing — `${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/references/troubleshooting.md`.
+  All commands and options: `${CLAUDE_PLUGIN_ROOT}/.agents/skills/monoonom/references/cli.md`.

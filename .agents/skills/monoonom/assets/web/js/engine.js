@@ -190,9 +190,17 @@ export class Engine {
       case 'fn': {
         const def = this.functions[n.name];
         if (!def) return E.NAME;
-        if (def.lazy) return def.fn(n.args, ctx, this);
-        const args = n.args.map((a) => this.ev(a, ctx));
+        // Inside an aggregate function arguments are evaluated as arrays (Excel's array formulas):
+        // IF and scalar functions then work element by element, e.g. MEDIAN(IF(B2:B99="East",G2:G99))
+        // or SUMPRODUCT((YEAR(A2:A99)=2025)*G2:G99). Elsewhere they keep implicit intersection.
+        const actx = ARRAY_CTX.has(n.name) && !ctx.arr ? { ...ctx, arr: true } : ctx;
+        if (def.lazy) return def.fn(n.args, actx, this);
+        const args = n.args.map((a) => this.ev(a, actx));
         if (def.raw) return def.fn(args, ctx, this);
+        if (ctx.arr && LIFT.has(n.name) && args.length && ((isRange(args[0]) && (args[0].rows > 1 || args[0].cols > 1)) || isArr(args[0]))) {
+          const grid = this.toGrid(args[0]);
+          return new Arr(grid.map((row) => row.map((x) => { const r = def.fn([x, ...args.slice(1)], ctx, this); return isRange(r) || isArr(r) ? this.deref(r) : r; })));
+        }
         return def.fn(args, ctx, this);
       }
       default: return E.VALUE;
@@ -396,6 +404,14 @@ export function criteria(crit) {
 
 // ------------------------------------------------------------------ function library helpers
 const FUNCTIONS = {};
+// scalar functions applied element by element to an array first argument (see Engine.ev 'fn')
+const ARRAY_CTX = new Set(('SUMPRODUCT SUM AVERAGE MEDIAN MIN MAX COUNT COUNTA MODE MODE.SNGL STDEV STDEV.S STDEV.P STDEVA ' +
+  'VAR VAR.S VAR.P PERCENTILE PERCENTILE.INC PERCENTILE.EXC QUARTILE QUARTILE.INC QUARTILE.EXC LARGE SMALL ' +
+  'CORREL PEARSON SLOPE INTERCEPT RSQ STEYX SKEW KURT AGGREGATE AND OR PRODUCT CONCAT TEXTJOIN MATCH XMATCH').split(' '));
+const LIFT = new Set(('YEAR MONTH DAY WEEKDAY WEEKNUM ISOWEEKNUM HOUR MINUTE SECOND DATEVALUE TIMEVALUE EOMONTH EDATE ' +
+  'LEN LOWER UPPER PROPER TRIM CLEAN LEFT RIGHT MID VALUE TEXT SUBSTITUTE FIND SEARCH EXACT ' +
+  'ABS SIGN INT ROUND ROUNDUP ROUNDDOWN TRUNC MOD SQRT EXP LN LOG LOG10 POWER ' +
+  'ISBLANK ISNUMBER ISTEXT ISERROR ISERR ISNA ISEVEN ISODD N NOT').split(' '));
 const def = (names, fn, opts = {}) => { for (const n of names.split(' ')) FUNCTIONS[n] = { fn, ...opts }; };
 
 /** numbers from args, Excel aggregate semantics: refs -> only numbers; direct args -> coerced */
@@ -434,6 +450,22 @@ const fixFloat = (x) => (Number.isFinite(x) ? parseFloat(x.toPrecision(15)) : x)
 // --- logical / control (lazy)
 def('IF', (a, ctx, eng) => {
   let c = eng.ev(a[0], ctx);
+  if (ctx.arr && ((isRange(c) && (c.rows > 1 || c.cols > 1)) || isArr(c))) {
+    // element by element: IF(B2:B9="East", G2:G9) -> G where true, FALSE elsewhere
+    const cg = eng.toGrid(c);
+    const branch = (k, dflt) => (a.length > k ? (a[k].t === 'missing' ? 0 : eng.ev(a[k], ctx)) : dflt);
+    const tv = branch(1, true), fv = branch(2, false);
+    const pick = (v, i, j) => {
+      if (isRange(v) || isArr(v)) { const g = eng.toGrid(v); const row = g[g.length === 1 ? 0 : i]; return row ? row[row.length === 1 ? 0 : j] ?? null : E.NA; }
+      return v;
+    };
+    return new Arr(cg.map((row, i) => row.map((x, j) => {
+      if (isErr(x)) return x;
+      let t;
+      try { t = eng.bool(x); } catch (e) { if (e instanceof Throw) return e.e; throw e; }
+      return t ? pick(tv, i, j) : pick(fv, i, j);
+    })));
+  }
   if (isRange(c) && (c.rows > 1 || c.cols > 1)) c = eng.finalize(c, ctx);
   c = eng.deref(c);
   if (isErr(c)) return c;
@@ -622,6 +654,10 @@ function pairedNums(eng, x, y) {
   return [px, py];
 }
 def('CORREL PEARSON', wrap((a, _c, e) => { const [x, y] = pairedNums(e, a[0], a[1]); const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0, syy = 0; x.forEach((v, i) => { sxy += (v - mx) * (y[i] - my); sxx += (v - mx) ** 2; syy += (y[i] - my) ** 2; }); return sxx && syy ? sxy / Math.sqrt(sxx * syy) : E.DIV0; }));
+def('RSQ', wrap((a, _c, e) => { const [y, x] = pairedNums(e, a[0], a[1]); const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0, syy = 0; x.forEach((v, i) => { sxy += (v - mx) * (y[i] - my); sxx += (v - mx) ** 2; syy += (y[i] - my) ** 2; }); return sxx && syy ? (sxy * sxy) / (sxx * syy) : E.DIV0; }));
+def('STEYX', wrap((a, _c, e) => { const [y, x] = pairedNums(e, a[0], a[1]); if (x.length < 3) return E.DIV0; const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0, syy = 0; x.forEach((v, i) => { sxy += (v - mx) * (y[i] - my); sxx += (v - mx) ** 2; syy += (y[i] - my) ** 2; }); return sxx ? Math.sqrt((syy - (sxy * sxy) / sxx) / (x.length - 2)) : E.DIV0; }));
+def('SKEW', wrap((a, _c, e) => { const v = nums(e, a); const n = v.length; if (n < 3) return E.DIV0; const m = mean(v), s = Math.sqrt(variance(v, true)); if (!s) return E.DIV0; return (n / ((n - 1) * (n - 2))) * sum(v.map((x) => ((x - m) / s) ** 3)); }));
+def('KURT', wrap((a, _c, e) => { const v = nums(e, a); const n = v.length; if (n < 4) return E.DIV0; const m = mean(v), s = Math.sqrt(variance(v, true)); if (!s) return E.DIV0; return (n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3)) * sum(v.map((x) => ((x - m) / s) ** 4)) - (3 * (n - 1) ** 2) / ((n - 2) * (n - 3)); }));
 def('SLOPE', wrap((a, _c, e) => { const [y, x] = pairedNums(e, a[0], a[1]); const mx = mean(x), my = mean(y); let n = 0, d = 0; x.forEach((v, i) => { n += (v - mx) * (y[i] - my); d += (v - mx) ** 2; }); return d ? n / d : E.DIV0; }));
 def('INTERCEPT', wrap((a, _c, e) => { const [y, x] = pairedNums(e, a[0], a[1]); const mx = mean(x), my = mean(y); let n = 0, d = 0; x.forEach((v, i) => { n += (v - mx) * (y[i] - my); d += (v - mx) ** 2; }); return d ? my - (n / d) * mx : E.DIV0; }));
 def('FORECAST FORECAST.LINEAR', wrap((a, _c, e) => { const t = e.num(a[0]); const [y, x] = pairedNums(e, a[1], a[2]); const mx = mean(x), my = mean(y); let n = 0, d = 0; x.forEach((v, i) => { n += (v - mx) * (y[i] - my); d += (v - mx) ** 2; }); if (!d) return E.DIV0; const b = n / d; return my - b * mx + b * t; }));
@@ -740,8 +776,9 @@ def('SHEET', (a, ctx, e) => { const r = a[0]; const sh = isRange(r) ? r.sheet : 
 def('SHEETS', (_a, _c, e) => e.wb.sheets.length);
 
 // --- lookup & reference
-def('ROW', (a, ctx) => (a.length && isRange(a[0]) ? a[0].r1 + 1 : ctx.r + 1));
-def('COLUMN', (a, ctx) => (a.length && isRange(a[0]) ? a[0].c1 + 1 : ctx.c + 1));
+// in an array context (AGGREGATE, SUMPRODUCT, …) ROW/COLUMN of a multi-cell range give every row/column number
+def('ROW', (a, ctx) => (a.length && isRange(a[0]) ? (ctx.arr && a[0].rows > 1 ? new Arr(Array.from({ length: a[0].rows }, (_, i) => [a[0].r1 + 1 + i])) : a[0].r1 + 1) : ctx.r + 1));
+def('COLUMN', (a, ctx) => (a.length && isRange(a[0]) ? (ctx.arr && a[0].cols > 1 ? new Arr([Array.from({ length: a[0].cols }, (_, i) => a[0].c1 + 1 + i)]) : a[0].c1 + 1) : ctx.c + 1));
 def('ROWS', (a, _c, e) => (isRange(a[0]) || isArr(a[0]) ? a[0].rows : 1));
 def('COLUMNS', (a, _c, e) => (isRange(a[0]) || isArr(a[0]) ? a[0].cols : 1));
 def('ADDRESS', wrap((a, _c, e) => {

@@ -199,9 +199,20 @@ def rename_in_formula(formula, old, new):
     return refs.rewrite_refs(formula, lambda r: {**r, "sheet": new} if r["sheet"] is not None and r["sheet"].lower() == lc else r)
 
 
+# common spellings of format keys (agents and people write these) -> the short keys
+STYLE_ALIASES = {"bold": "b", "italic": "i", "underline": "u", "strike": "st", "strikethrough": "st",
+                 "font_size": "fs", "fontSize": "fs", "size": "fs", "font": "ff", "fontFamily": "ff",
+                 "color": "fc", "fontColor": "fc", "font_color": "fc", "fill": "bg", "background": "bg",
+                 "bgColor": "bg", "backgroundColor": "bg", "numberFormat": "nf", "number_format": "nf",
+                 "format": "nf", "align": "ha", "halign": "ha", "horizontal": "ha", "valign": "va",
+                 "vertical": "va", "wrapText": "wrap", "indent": "ind", "rotation": "rot"}
+
+
 def merged_style(cur, patch=None, unset=()):
     st = dict(cur or {})
-    for k, v in (patch or {}).items():
+    patch = {STYLE_ALIASES.get(k, k): v for k, v in (patch or {}).items()}
+    unset = [STYLE_ALIASES.get(k, k) for k in unset]
+    for k, v in patch.items():
         if k not in STYLE_KEYS:
             raise ApiError(400, f"Unknown format key: {k} (available: {', '.join(sorted(STYLE_KEYS))})")
         if v is None or v is False:
@@ -452,13 +463,28 @@ def build_ops(doc, edits):
             meta_of(target, "charts").append(chart)
             summary.append(f"{target['name']} add pivot chart of '{chart['pivot']['table']}' ({chart['type']}, id={chart['id']})")
         elif kind == "chart":
-            sh_data, g = resolve(doc, e.get("data"), sheet)
-            g, _ = RG.auto_range(sh_data, g, cur)
+            parts = _split_ranges(e.get("data"))
             at_sheet = parse_at(doc, e["at"])[0] if e.get("at") else None
             if at_sheet and e.get("sheet") and doc.sheet(e["sheet"]) is not at_sheet:
                 raise ApiError(400, "--sheet and --at name different sheets.")
+            if len(parts) > 1:
+                # separate columns "X,Y1[,Y2…]": the first gives the categories (scatter: X values), each
+                # other one a series named by its header cell
+                built = []
+                for p in parts:
+                    shp, gp = resolve(doc, p, sheet)
+                    built.append((shp, chart_from_range(doc, shp, gp, {**e, "type": "line"}, cellbuf.get(shp["id"], {}))))
+                sh_data = built[1][0]
+                chart = chart_from_range(doc, sh_data, resolve(doc, parts[1], sheet)[1], e, cellbuf.get(sh_data["id"], {}))
+                xs = built[0][1]["series"][0]["val"]
+                chart["series"] = [{**s, "cat": xs} for _, ch in built[1:] for s in ch["series"]]
+                if len(chart["series"]) > 1 and not chart.get("legend"):
+                    chart["legend"] = "r"
+            else:
+                sh_data, g = resolve(doc, e.get("data"), sheet)
+                g, _ = RG.auto_range(sh_data, g, cur)
+                chart = chart_from_range(doc, sh_data, g, e, cellbuf.get(sh_data["id"], {}))
             target = doc.sheet(e["sheet"]) if e.get("sheet") else at_sheet or sh_data
-            chart = chart_from_range(doc, sh_data, g, e, cellbuf.get(sh_data["id"], {}))
             charts = meta_of(target, "charts")
             charts.append(chart)
             summary.append(f"{target['name']} add chart ({chart['type']}, id={chart['id']})")
@@ -666,6 +692,23 @@ def pivot_chart_from(doc, e, sheet=None):
                     "anchor": {"c": ac, "r": ar, "dx": 0, "dy": 0, "w": int(e.get("width", 480)), "h": int(e.get("height", 288))}}
 
 
+def _split_ranges(data):
+    """'Sales!F1:F601,Sales!E1:E601' -> its ranges (commas inside quoted sheet names kept)."""
+    if not isinstance(data, str):
+        return [data]
+    out, cur, q = [], "", False
+    for ch in data:
+        if ch == "'":
+            q = not q
+        if ch == "," and not q:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur.strip())
+    return [x for x in out if x]
+
+
 def chart_from_range(doc, sh, g, e, pending=None):
     """Same heuristics as the UI (first row = series names, first text/date column = categories)."""
     pending = pending or {}
@@ -713,6 +756,7 @@ def chart_from_range(doc, sh, g, e, pending=None):
 # ------------------------------------------------------------------ structural edits (P3)
 
 STRUCTURAL = {"insertRows", "deleteRows", "insertCols", "deleteCols", "sort"}
+SHEET_OPS = {"addSheet", "renameSheet", "deleteSheet", "duplicateSheet", "moveSheet"}
 
 
 def _axis_pos(spec, axis):
@@ -971,7 +1015,8 @@ def r_edit(h, m, q, body):
         edits = [edits]
     groups, cur = [], []
     for e in edits:
-        if e.get("op") in STRUCTURAL:
+        # row/column moves and sheet changes take effect before the edits after them refer to them
+        if e.get("op") in STRUCTURAL or e.get("op") in SHEET_OPS:
             if cur:
                 groups.append(cur)
                 cur = []
@@ -989,14 +1034,25 @@ def r_edit(h, m, q, body):
         user_cells = {(op["sheet"], c[0], c[1]) for e in doc.log if by_agent and e["v"] > doc.agent_seen and e["actor"] == "user"
                       for op in e["ops"] if op["op"] == "setCells" for c in op["cells"]}
         overwritten = set()
+        first = int(body.get("offset") or 0)  # index of the group's first edit in the caller's list (error message)
         for gi, group in enumerate(groups):
             batch = (body.get("batchId") if len(groups) == 1 else None) or new_id("b")
-            if group[0].get("op") in STRUCTURAL:
-                ops, shifts, transformable, label = structural_batch(doc, group[0])
-                summary, structural = [label], True
-            else:
-                ops, structural, summary = build_ops(doc, group)
-                shifts, transformable = [], build_ops.last_transformable
+            try:
+                if group[0].get("op") in STRUCTURAL:
+                    ops, shifts, transformable, label = structural_batch(doc, group[0])
+                    summary, structural = [label], True
+                else:
+                    ops, structural, summary = build_ops(doc, group)
+                    shifts, transformable = [], build_ops.last_transformable
+            except ApiError as err:
+                done = [r for r in results if r.get("batchId")]
+                if not done and not body.get("offset"):
+                    raise
+                # earlier batches are already applied: say so, so the caller resends only the rest
+                raise ApiError(err.status, f"{err.message} — in edits #{first + 1}–{first + len(group)}. Edits #1–{first} were "
+                               f"already applied{' (' + '; '.join(x for r in done for x in r['summary'])[:300] + ')' if done else ''}; "
+                               f"resend only the edits from #{first + 1} on.")
+            first += len(group)
             if not ops:
                 results.append({"version": doc.version, "batchId": None, "summary": summary or []})
                 continue
@@ -1290,6 +1346,25 @@ def r_describe(h, m, q, body):
                         cnt[t] = cnt.get(t, 0) + 1
                     types.append(max(cnt, key=cnt.get) if cnt else "empty")
                 info["columnTypes"] = {A.col_name(main[1] + i): t for i, t in enumerate(types)}
+                # enough to plan edits without a separate read: data row count, the values of short text
+                # columns (keys for SUMIFS/COUNTIFS summaries) and the first data rows
+                info["dataRows"] = f"{top + 2}:{body[2] + 1}" if body[2] > top else None
+                vals = {}
+                for i, t in enumerate(types):
+                    if t != "text":
+                        continue
+                    c, seen = main[1] + i, []
+                    for r in range(top + 1, min(body[2], top + 5000) + 1):
+                        v = cell_value(doc, sh, r, c, sh["cells"].get((r, c)) or {})
+                        if isinstance(v, str) and v != "" and v not in seen:
+                            seen.append(v)
+                            if len(seen) > 12:
+                                break
+                    if seen and len(seen) <= 12:
+                        vals[A.col_name(c)] = seen
+                info["values"] = vals
+                info["sample"] = [[display_value(doc, sh, r, c, sh["cells"].get((r, c)) or {}) for c in range(main[1], min(main[3], main[1] + 29) + 1)]
+                                  for r in range(top + 1, min(body[2], top + 2) + 1)]
             out["sheets"].append(info)
     return out
 

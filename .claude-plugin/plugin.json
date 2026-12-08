@@ -1,7 +1,7 @@
 {
   "name": "monoonom",
   "displayName": "MoNooNoM",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Open, edit, chart and save Excel workbooks (.xlsx, .xlsm, .xls) with the agent while you watch and edit the same workbook live in a local browser preview.",
   "author": {
     "name": "JISUlicious",
