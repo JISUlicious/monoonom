@@ -28,7 +28,7 @@ DATA = [["이름", "수량", "단가", "날짜", "지역"],
 # (formula, note) — no volatile functions (RAND, NOW, TODAY)
 FORMULAS = [
     "=SUM(Data!B2:B7)", "=SUMIF(Data!A2:A7,\"사과\",Data!B2:B7)", "=SUMIFS(Data!B2:B7,Data!E2:E7,\"서울\",Data!C2:C7,\">1000\")",
-    "=SUMPRODUCT(Data!B2:B7,Data!C2:C7)", "=SUMPRODUCT((Data!E2:E7=\"부산\")*Data!B2:B7)", "=PRODUCT(Data!B2:B4)", "=SUMSQ(1,2,3)",
+    "=SUMPRODUCT(Data!B2:B7,Data!C2:C7)", "=SUMPRODUCT((Data!E2:E7=\"부산\")*Data!B2:B7)", "=SUMPRODUCT((MONTH(Data!D2:D7)=3)*Data!B2:B7)", "=SUMPRODUCT((YEAR(Data!D2:D7)=2026)*Data!C2:C7)", "=SUMPRODUCT(LEN(Data!A2:A7))", "=AGGREGATE(17,6,Data!C2:C7/(Data!E2:E7=\"서울\"),2)", "=AGGREGATE(16,6,Data!C2:C7/(Data!E2:E7=\"서울\"),0.9)", "=AGGREGATE(14,6,Data!C2:C7/(Data!A2:A7=\"사과\"),1)", "=SQRT(SUMPRODUCT((Data!E2:E7=\"서울\")*(Data!C2:C7-AVERAGEIF(Data!E2:E7,\"서울\",Data!C2:C7))^2)/(COUNTIF(Data!E2:E7,\"서울\")-1))", "=SUMPRODUCT(--(UPPER(Data!E2:E7)=\"서울\"))", "=PRODUCT(Data!B2:B4)", "=SUMSQ(1,2,3)",
     "=ROUND(2.345,2)", "=ROUNDUP(2.341,2)", "=ROUNDDOWN(-2.349,2)", "=MROUND(17,5)", "=INT(-3.5)", "=TRUNC(-3.7)", "=MOD(-7,3)",
     "=QUOTIENT(17,5)", "=CEILING(4.2,1)", "=FLOOR(4.8,2)", "=CEILING.MATH(-4.2)", "=FLOOR.MATH(4.8)", "=ABS(-5)", "=SIGN(-2)",
     "=POWER(2,10)", "=SQRT(16)", "=EXP(1)", "=LN(10)", "=LOG(1000)", "=LOG10(0.01)", "=PI()", "=FACT(6)", "=COMBIN(10,3)",

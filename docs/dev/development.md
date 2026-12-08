@@ -123,6 +123,8 @@ python3 run.py --port 8765 --root . & node tests/e2e.cjs   # 브라우저 E2E 37
 node tests/sync.e2e.cjs                   # 서버 동기화 17개 (에이전트↔브라우저, 동시 편집, 다중 창, 되돌리기)
 python3 tests/agent_cli.test.py           # 에이전트 CLI 시나리오 39개 (브라우저 없이, 저장 파일을 openpyxl로 확인)
 python3 tests/structural.test.py          # 행/열 삽입·삭제·정렬·충돌 좌표 변환 20개
+# 속도·토큰 벤치마크(실제 claude -p 실행, 비용 발생): 고정 데이터로 8가지 분석 작업, 코드로 채점
+python3 tools/bench_skill.py run --label NAME [--reps 2] [--only ID,...] --out DIR && python3 tools/bench_skill.py report --out DIR
 python3 tests/region.test.py              # A1이 아닌 곳에서 시작하는 표(제목·빈 행·합계 행)
 python3 tests/agent_full.test.py          # UI 기능 전부를 에이전트 명령으로 (대응표: docs/dev/agent-coverage.md)
 python3 tests/chart_style.test.py         # 저장한 차트 서식(테마 색·글꼴·눈금선·간격)과 새 통합 문서 테마

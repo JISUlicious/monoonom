@@ -425,6 +425,15 @@ def cmd_status(args):
               "This bare address does not open workbooks: give the user the URL from `xl.py url`.")
         for e in extra:
             print("  " + e)
+        if getattr(args, "overview", False):
+            # what an agent needs to plan its edits, without separate describe / read calls
+            from cli_docs import print_describe
+            for d in docs:
+                try:
+                    print()
+                    print_describe(request(st, "GET", f"/api/docs/{d['docId']}/describe"))
+                except CliError as e:
+                    print(f"  (describe failed: {e})")
         return 0
     print_status(st, extra=extra)
     return 0
@@ -501,6 +510,7 @@ def build_parser():
 
     p = sub.add_parser("status", help="server status and open documents")
     p.add_argument("--brief", action="store_true")
+    p.add_argument("--overview", action="store_true", help="with --brief: also describe every open workbook")
     p.set_defaults(fn=cmd_status)
 
     p = sub.add_parser("stop", help="stop the server")

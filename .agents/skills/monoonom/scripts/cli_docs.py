@@ -53,6 +53,11 @@ def edit(args, edits, label=None):
     res = request(st, "POST", f"/api/docs/{d['docId']}/edit", {"edits": edits, "label": label})
     if getattr(args, "json", False):
         return out_json(res)
+    print_edit(res)
+    return 0
+
+
+def print_edit(res):
     batches = [b for b in res.get("batches", [res]) if b.get("batchId")]
     for line in res.get("userChanges") or []:
         print(f"note: since your last command the user changed {line}")
@@ -61,11 +66,10 @@ def edit(args, edits, label=None):
               + " — check with the user; `xl.py undo BATCH` restores them")
     if not batches:
         print(f"v{res['version']}  no change  " + "; ".join(res.get("summary", [])))
-        return 0
+        return
     for b in batches:
         print(f"v{b['version']}  batch={b['batchId']}  " + "; ".join(b.get("summary", [])))
     print("(undo: " + ", ".join(f"xl.py undo {b['batchId']}" for b in reversed(batches)) + ")")
-    return 0
 
 
 def literal(s):
@@ -138,6 +142,11 @@ def cmd_describe(args):
     res = request(st, "GET", f"/api/docs/{d['docId']}/describe")
     if args.json:
         return out_json(res)
+    print_describe(res)
+    return 0
+
+
+def print_describe(res):
     print(f"{res['name']}  ({res['path'] or 'not saved'})  v{res['version']}{'  *modified*' if res['dirty'] else ''}"
           f"  calc: {res['calc']['status']}{' (' + res['calc']['source'] + ')' if res['calc'].get('source') else ''}")
     if res["calc"].get("note"):
@@ -160,6 +169,13 @@ def cmd_describe(args):
         if sh.get("header") is not None:
             print(f"  header (row {sh['headerRow']}): " + " | ".join(fmt_cell(v) for v in sh["header"]))
             print("  column types: " + ", ".join(f"{k}={v}" for k, v in sh["columnTypes"].items()))
+            if sh.get("dataRows"):
+                print(f"  data rows: {sh['dataRows']}")
+            if sh.get("values"):
+                show = lambda x: repr(x) if isinstance(x, str) and (x != x.strip() or "  " in x) else fmt_cell(x)  # noqa: E731
+                print("  values: " + "; ".join(f"{k}={'|'.join(show(x) for x in v)}" for k, v in sh["values"].items()))
+            for row in sh.get("sample") or []:
+                print("  sample: " + " | ".join(fmt_cell(v) for v in row))
         for p in sh.get("pivots", []):
             print(f"  pivot table '{p['name']}' {p['range']} (read-only): source {p['source']}  rows {', '.join(p['rows']) or '-'}"
                   f"  columns {', '.join(p['cols']) or '-'}  values {', '.join(p['values']) or '-'}" + (f"  filters {', '.join(p['filters'])}" if p["filters"] else ""))
@@ -170,7 +186,6 @@ def cmd_describe(args):
             print(f"  image {im['id']}: {im['format']} @{im['at']}  {im['width']}x{im['height']} px")
     if res["definedNames"]:
         print("\nDefined names: " + ", ".join(f"{k}={v}" for k, v in res["definedNames"].items()))
-    return 0
 
 
 def cmd_read(args):
@@ -524,10 +539,129 @@ def cmd_view(args):
     return 0
 
 
+ERRORS = {"#NAME?", "#VALUE!", "#REF!", "#DIV/0!", "#N/A", "#NUM!", "#NULL!", "#SPILL!", "#CALC!"}
+
+
+def _is_formula(v):
+    return (isinstance(v, str) and v.startswith("=")) or (isinstance(v, dict) and bool(v.get("f")))
+
+
+def _formula_ranges(edits):
+    """The ranges that `set` edits filled with formulas (to report their results after an apply)."""
+    from server.a1 import parse_range, range_a1, split_sheet, quote_sheet
+    out = []
+    for e in edits:
+        if e.get("op") not in ("set", "write") or not e.get("range"):
+            continue
+        vals = e.get("values")
+        flat = [x for row in vals for x in (row if isinstance(row, list) else [row])] if isinstance(vals, list) else [vals]
+        if not any(_is_formula(x) for x in flat):
+            continue
+        sname, ref = split_sheet(e["range"])
+        sname = sname or e.get("sheet")
+        try:
+            r1, c1, r2, c2 = parse_range(ref)
+        except ValueError:
+            continue
+        if (r1, c1) == (r2, c2) and isinstance(vals, list) and vals:
+            rows = vals if isinstance(vals[0], list) else [vals]
+            r2, c2 = r1 + len(rows) - 1, c1 + max(len(r) for r in rows) - 1
+        out.append((f"{quote_sheet(sname)}!" if sname else "") + range_a1(r1, c1, r2, c2))
+    return out
+
+
+def _num(v):
+    if isinstance(v, float):
+        v = float(f"{v:.6g}")
+        return str(int(v)) if v.is_integer() and abs(v) < 1e15 else repr(v)
+    return fmt_cell(v)
+
+
+def report_results(st, d, refs, limit=10):
+    """After an apply: each formula range's values in short (count, errors with their cells, a sample),
+    so the agent can check its work without a separate read."""
+    from urllib.parse import urlencode
+    from server.a1 import a1, parse_range, split_sheet
+    lines = []
+    for ref in refs[:limit]:
+        try:
+            res = request(st, "GET", f"/api/docs/{d['docId']}/range?" + urlencode({"ref": ref, "what": "values", "max": 2000}))
+        except CliError as e:
+            lines.append(f"  {ref}: (could not read: {e})")
+            continue
+        if not res.get("ref"):
+            continue
+        r1, c1 = parse_range(res["ref"].split(":")[0])[:2]
+        cells = [(r1 + i, c1 + j, v) for i, row in enumerate(res["rows"]) for j, v in enumerate(row)]
+        errs = [(r, c, v) for r, c, v in cells if isinstance(v, str) and v in ERRORS]
+        vals = [v for _, _, v in cells if v not in (None, "")]
+        sample = [_num(v) for v in vals[:4]] + (["…"] + [_num(v) for v in vals[-2:]] if len(vals) > 6 else [_num(v) for v in vals[4:]])
+        head = f"  {res['sheet']}!{res['ref']}: {len(cells)} cells, " + (
+            f"{len(errs)} errors ({', '.join(f'{a1(r, c)}={v}' for r, c, v in errs[:5])}{' …' if len(errs) > 5 else ''})" if errs else "no errors")
+        lines.append(head + (" — " + ", ".join(sample) if sample else ""))
+        if res.get("calc", {}).get("status") == "stale":
+            lines.append("  (values may be stale: no preview open and no Node.js)")
+    if len(refs) > limit:
+        lines.append(f"  … {len(refs) - limit} more formula ranges (read them if needed)")
+    if lines:
+        print("results:")
+        print("\n".join(lines))
+
+
 def cmd_apply(args):
+    """Edits in one call. Besides the edit ops (references/edits.md) it takes {"op": "pivot", ...} (creates
+    a pivot table, like `pivot add`) and {"op": "chart", "pivot": true} (a pivot chart of the pivot made
+    just before). After applying, prints each formula range's results (count, errors, sample)."""
     text = sys.stdin.read() if args.file == "-" else _read_text(args, args.file)
     edits = json.loads(text)
-    return edit(args, edits if isinstance(edits, list) else edits.get("edits", [edits]), args.label)
+    edits = edits if isinstance(edits, list) else edits.get("edits", [edits])
+    st, d = ctx(args)
+    out, chunk, last_pivot = [], [], None
+    pos = {"next": 0, "start": 0}  # index of the next edit / of the pending chunk's first edit
+
+    def flush():
+        if chunk:
+            res = request(st, "POST", f"/api/docs/{d['docId']}/edit", {"edits": list(chunk), "label": args.label, "offset": pos["start"]})
+            out.append(res)
+            if not args.json:
+                print_edit(res)
+            chunk.clear()
+
+    for e in edits:
+        if not chunk:
+            pos["start"] = pos["next"]
+        pos["next"] += 1
+        if e.get("op") == "pivot":
+            flush()
+            split = lambda x: [y.strip() for y in x.split(",") if y.strip()] if isinstance(x, str) else list(x or [])  # noqa: E731
+            vals = []
+            for v in split(e.get("values")):
+                vals.append(v if isinstance(v, dict) else dict(zip(("field", "fn"), (str(v).split(":", 1) + ["sum"])[:2])))
+            body = {"source": e.get("source"), "rows": split(e.get("rows")), "cols": split(e.get("cols")),
+                    "filters": split(e.get("filters")), "values": vals, "at": e.get("at"), "name": e.get("name"), "lang": e.get("lang")}
+            try:
+                res = request(st, "POST", f"/api/docs/{d['docId']}/pivots", body)
+            except CliError as err:
+                if pos["next"] > 1:
+                    raise CliError(f"{err} — in edit #{pos['next']} (pivot). Edits #1–{pos['next'] - 1} were already applied; "
+                                   f"resend only the edits from #{pos['next']} on.", err.code)
+                raise
+            last_pivot = res["name"]
+            out.append(res)
+            if not args.json:
+                print(f"v{res['version']}  batch={res['batchId']}  pivot table '{res['name']}' → {res['sheet']}!{res['range']} (source {res['source']})")
+            continue
+        if e.get("op") == "chart" and e.get("pivot") in (True, "", "last"):
+            if not last_pivot:
+                raise CliError('{"op": "chart", "pivot": true} needs a {"op": "pivot"} before it in the same apply (or give the pivot\'s name).', EXIT_USAGE)
+            e = {**e, "pivot": last_pivot}
+        chunk.append(e)
+    flush()
+    refs = _formula_ranges(edits)
+    if args.json:
+        return out_json({"results": out, "formulaRanges": refs})
+    report_results(st, d, refs)
+    return 0
 
 
 def cmd_changes(args):

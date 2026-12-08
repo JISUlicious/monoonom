@@ -1,0 +1,1337 @@
+[
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "chart-monthly",
+  "rep": 0,
+  "preview": true,
+  "secs": 11.8,
+  "turns": 5,
+  "tokens": 177203,
+  "output_tokens": 1256,
+  "cost": 0.10069360000000001,
+  "subtype": "success",
+  "tool_calls": 3,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "sheet": true,
+   "values": true,
+   "formulas": true,
+   "line chart": true
+  },
+  "passed": 4,
+  "total": 4
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "pivot",
+  "rep": 0,
+  "preview": true,
+  "secs": 8.5,
+  "turns": 6,
+  "tokens": 221661,
+  "output_tokens": 929,
+  "cost": 0.100771,
+  "subtype": "success",
+  "tool_calls": 4,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "pivot": true,
+   "grand total": true,
+   "pivot chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "stats",
+  "rep": 0,
+  "preview": true,
+  "secs": 39.8,
+  "turns": 13,
+  "tokens": 571172,
+  "output_tokens": 4356,
+  "cost": 0.19037720000000002,
+  "subtype": "success",
+  "tool_calls": 11,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "regression",
+  "rep": 0,
+  "preview": true,
+  "secs": 28.8,
+  "turns": 10,
+  "tokens": 418719,
+  "output_tokens": 2919,
+  "cost": 0.15047339999999998,
+  "subtype": "success",
+  "tool_calls": 8,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true,
+   "scatter chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "top10",
+  "rep": 0,
+  "preview": true,
+  "secs": 33.8,
+  "turns": 9,
+  "tokens": 381448,
+  "output_tokens": 3543,
+  "cost": 0.16125049999999996,
+  "subtype": "success",
+  "tool_calls": 7,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "growth",
+  "rep": 0,
+  "preview": true,
+  "secs": 32.5,
+  "turns": 10,
+  "tokens": 428478,
+  "output_tokens": 3775,
+  "cost": 0.17133900000000002,
+  "subtype": "success",
+  "tool_calls": 8,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "2024": true,
+   "2025": true,
+   "yoy": true,
+   "moving avg": true,
+   "formulas": true,
+   "bar chart": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "cleaning",
+  "rep": 0,
+  "preview": true,
+  "secs": 16.7,
+  "turns": 10,
+  "tokens": 415194,
+  "output_tokens": 1713,
+  "cost": 0.1329672,
+  "subtype": "success",
+  "tool_calls": 8,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "dedupe": true,
+   "clean names": true,
+   "formulas": true,
+   "freeze": true,
+   "filter": true
+  },
+  "passed": 5,
+  "total": 5
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "chart-monthly",
+  "rep": 1,
+  "preview": true,
+  "secs": 25.8,
+  "turns": 10,
+  "tokens": 422702,
+  "output_tokens": 2625,
+  "cost": 0.1488503,
+  "subtype": "success",
+  "tool_calls": 8,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "sheet": true,
+   "values": true,
+   "formulas": true,
+   "line chart": true
+  },
+  "passed": 4,
+  "total": 4
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "pivot",
+  "rep": 1,
+  "preview": true,
+  "secs": 9.9,
+  "turns": 6,
+  "tokens": 222318,
+  "output_tokens": 1103,
+  "cost": 0.0966313,
+  "subtype": "success",
+  "tool_calls": 4,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "pivot": true,
+   "grand total": true,
+   "pivot chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "stats",
+  "rep": 1,
+  "preview": true,
+  "secs": 28.4,
+  "turns": 8,
+  "tokens": 321663,
+  "output_tokens": 3023,
+  "cost": 0.1350038,
+  "subtype": "success",
+  "tool_calls": 6,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "regression",
+  "rep": 1,
+  "preview": true,
+  "secs": 15.2,
+  "turns": 6,
+  "tokens": 223223,
+  "output_tokens": 1517,
+  "cost": 0.10082429999999999,
+  "subtype": "success",
+  "tool_calls": 4,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true,
+   "scatter chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "top10",
+  "rep": 1,
+  "preview": true,
+  "secs": 22.1,
+  "turns": 7,
+  "tokens": 273912,
+  "output_tokens": 2307,
+  "cost": 0.1215687,
+  "subtype": "success",
+  "tool_calls": 5,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "growth",
+  "rep": 1,
+  "preview": true,
+  "secs": 22.8,
+  "turns": 8,
+  "tokens": 322714,
+  "output_tokens": 2618,
+  "cost": 0.1322421,
+  "subtype": "success",
+  "tool_calls": 6,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "2024": true,
+   "2025": true,
+   "yoy": true,
+   "moving avg": true,
+   "formulas": true,
+   "bar chart": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "cleaning",
+  "rep": 1,
+  "preview": true,
+  "secs": 24.3,
+  "turns": 11,
+  "tokens": 471759,
+  "output_tokens": 2426,
+  "cost": 0.150842,
+  "subtype": "success",
+  "tool_calls": 9,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "dedupe": true,
+   "clean names": true,
+   "formulas": true,
+   "freeze": true,
+   "filter": true
+  },
+  "passed": 5,
+  "total": 5
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "formula-commission",
+  "rep": 0,
+  "preview": true,
+  "secs": 19.4,
+  "turns": 7,
+  "tokens": 271622,
+  "output_tokens": 2114,
+  "cost": 0.11598529999999999,
+  "subtype": "success",
+  "tool_calls": 5,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "header": true,
+   "values": true,
+   "formulas": true,
+   "rep sums": true,
+   "ranks": true,
+   "rep formulas": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "base",
+  "model": "sonnet",
+  "case": "formula-commission",
+  "rep": 1,
+  "preview": true,
+  "secs": 17.9,
+  "turns": 7,
+  "tokens": 270969,
+  "output_tokens": 1969,
+  "cost": 0.1139151,
+  "subtype": "success",
+  "tool_calls": 5,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "header": true,
+   "values": true,
+   "formulas": true,
+   "rep sums": true,
+   "ranks": true,
+   "rep formulas": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "chart-monthly",
+  "rep": 0,
+  "preview": true,
+  "secs": 6.7,
+  "turns": 4,
+  "tokens": 128340,
+  "output_tokens": 820,
+  "cost": 0.076671,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "sheet": true,
+   "values": true,
+   "formulas": true,
+   "line chart": true
+  },
+  "passed": 4,
+  "total": 4
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "formula-commission",
+  "rep": 0,
+  "preview": true,
+  "secs": 10.1,
+  "turns": 4,
+  "tokens": 129203,
+  "output_tokens": 1227,
+  "cost": 0.08199170000000001,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "header": true,
+   "values": true,
+   "formulas": true,
+   "rep sums": true,
+   "ranks": true,
+   "rep formulas": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "pivot",
+  "rep": 0,
+  "preview": true,
+  "secs": 5.3,
+  "turns": 4,
+  "tokens": 127786,
+  "output_tokens": 605,
+  "cost": 0.0733327,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "pivot": true,
+   "grand total": true,
+   "pivot chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "stats",
+  "rep": 0,
+  "preview": true,
+  "secs": 11.2,
+  "turns": 4,
+  "tokens": 129414,
+  "output_tokens": 1514,
+  "cost": 0.0852948,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "regression",
+  "rep": 0,
+  "preview": true,
+  "secs": 19.9,
+  "turns": 7,
+  "tokens": 266922,
+  "output_tokens": 2482,
+  "cost": 0.11371409999999998,
+  "subtype": "success",
+  "tool_calls": 5,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true,
+   "scatter chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "top10",
+  "rep": 0,
+  "preview": true,
+  "secs": 25.6,
+  "turns": 7,
+  "tokens": 271165,
+  "output_tokens": 3352,
+  "cost": 0.12874180000000002,
+  "subtype": "success",
+  "tool_calls": 5,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "growth",
+  "rep": 0,
+  "preview": true,
+  "secs": 18.4,
+  "turns": 6,
+  "tokens": 222202,
+  "output_tokens": 2711,
+  "cost": 0.1123205,
+  "subtype": "success",
+  "tool_calls": 4,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "2024": true,
+   "2025": true,
+   "yoy": true,
+   "moving avg": true,
+   "formulas": true,
+   "bar chart": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "cleaning",
+  "rep": 0,
+  "preview": true,
+  "secs": 10.2,
+  "turns": 4,
+  "tokens": 130136,
+  "output_tokens": 1189,
+  "cost": 0.08569460000000001,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "dedupe": true,
+   "clean names": true,
+   "formulas": true,
+   "freeze": true,
+   "filter": true
+  },
+  "passed": 5,
+  "total": 5
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "chart-monthly",
+  "rep": 1,
+  "preview": true,
+  "secs": 6.6,
+  "turns": 4,
+  "tokens": 128328,
+  "output_tokens": 811,
+  "cost": 0.0766353,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "sheet": true,
+   "values": true,
+   "formulas": true,
+   "line chart": true
+  },
+  "passed": 4,
+  "total": 4
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "formula-commission",
+  "rep": 1,
+  "preview": true,
+  "secs": 10.9,
+  "turns": 4,
+  "tokens": 129186,
+  "output_tokens": 1245,
+  "cost": 0.08198100000000001,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "header": true,
+   "values": true,
+   "formulas": true,
+   "rep sums": true,
+   "ranks": true,
+   "rep formulas": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "pivot",
+  "rep": 1,
+  "preview": true,
+  "secs": 5.1,
+  "turns": 4,
+  "tokens": 127685,
+  "output_tokens": 574,
+  "cost": 0.07284020000000001,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "pivot": true,
+   "grand total": true,
+   "pivot chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "stats",
+  "rep": 1,
+  "preview": true,
+  "secs": 10.2,
+  "turns": 4,
+  "tokens": 129232,
+  "output_tokens": 1375,
+  "cost": 0.083686,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "regression",
+  "rep": 1,
+  "preview": true,
+  "secs": 25.0,
+  "turns": 9,
+  "tokens": 359360,
+  "output_tokens": 2888,
+  "cost": 0.12889199999999998,
+  "subtype": "success",
+  "tool_calls": 7,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true,
+   "scatter chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "top10",
+  "rep": 1,
+  "preview": true,
+  "secs": 27.7,
+  "turns": 7,
+  "tokens": 273129,
+  "output_tokens": 3441,
+  "cost": 0.13144949999999997,
+  "subtype": "success",
+  "tool_calls": 5,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "growth",
+  "rep": 1,
+  "preview": true,
+  "secs": 28.3,
+  "turns": 8,
+  "tokens": 320529,
+  "output_tokens": 3830,
+  "cost": 0.141113,
+  "subtype": "success",
+  "tool_calls": 6,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "2024": true,
+   "2025": true,
+   "yoy": true,
+   "moving avg": true,
+   "formulas": true,
+   "bar chart": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt",
+  "model": "sonnet",
+  "case": "cleaning",
+  "rep": 1,
+  "preview": true,
+  "secs": 10.4,
+  "turns": 4,
+  "tokens": 128956,
+  "output_tokens": 1207,
+  "cost": 0.0810904,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "dedupe": true,
+   "clean names": true,
+   "formulas": true,
+   "freeze": true,
+   "filter": true
+  },
+  "passed": 5,
+  "total": 5
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "chart-monthly",
+  "rep": 0,
+  "preview": true,
+  "secs": 8.4,
+  "turns": 4,
+  "tokens": 128622,
+  "output_tokens": 1070,
+  "cost": 0.0793575,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "sheet": true,
+   "values": true,
+   "formulas": true,
+   "line chart": true
+  },
+  "passed": 4,
+  "total": 4
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "formula-commission",
+  "rep": 0,
+  "preview": true,
+  "secs": 10.0,
+  "turns": 4,
+  "tokens": 129007,
+  "output_tokens": 1137,
+  "cost": 0.080695,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "header": true,
+   "values": true,
+   "formulas": true,
+   "rep sums": true,
+   "ranks": true,
+   "rep formulas": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "pivot",
+  "rep": 0,
+  "preview": true,
+  "secs": 5.0,
+  "turns": 4,
+  "tokens": 127692,
+  "output_tokens": 627,
+  "cost": 0.0731823,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "pivot": true,
+   "grand total": true,
+   "pivot chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "stats",
+  "rep": 0,
+  "preview": true,
+  "secs": 11.0,
+  "turns": 4,
+  "tokens": 129510,
+  "output_tokens": 1548,
+  "cost": 0.08591789999999999,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "regression",
+  "rep": 0,
+  "preview": true,
+  "secs": 9.0,
+  "turns": 4,
+  "tokens": 128709,
+  "output_tokens": 1137,
+  "cost": 0.08011139999999999,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true,
+   "scatter chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "top10",
+  "rep": 0,
+  "preview": true,
+  "secs": 13.5,
+  "turns": 4,
+  "tokens": 129944,
+  "output_tokens": 1619,
+  "cost": 0.0877601,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "growth",
+  "rep": 0,
+  "preview": true,
+  "secs": 10.0,
+  "turns": 4,
+  "tokens": 129533,
+  "output_tokens": 1391,
+  "cost": 0.08469739999999999,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "2024": true,
+   "2025": true,
+   "yoy": true,
+   "moving avg": true,
+   "formulas": true,
+   "bar chart": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "cleaning",
+  "rep": 0,
+  "preview": true,
+  "secs": 10.1,
+  "turns": 5,
+  "tokens": 173410,
+  "output_tokens": 1172,
+  "cost": 0.08589119999999999,
+  "subtype": "success",
+  "tool_calls": 3,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "dedupe": true,
+   "clean names": true,
+   "formulas": true,
+   "freeze": true,
+   "filter": true
+  },
+  "passed": 5,
+  "total": 5
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "chart-monthly",
+  "rep": 1,
+  "preview": true,
+  "secs": 6.4,
+  "turns": 4,
+  "tokens": 128102,
+  "output_tokens": 719,
+  "cost": 0.075191,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "sheet": true,
+   "values": true,
+   "formulas": true,
+   "line chart": true
+  },
+  "passed": 4,
+  "total": 4
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "formula-commission",
+  "rep": 1,
+  "preview": true,
+  "secs": 10.2,
+  "turns": 4,
+  "tokens": 129108,
+  "output_tokens": 1180,
+  "cost": 0.0812556,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "header": true,
+   "values": true,
+   "formulas": true,
+   "rep sums": true,
+   "ranks": true,
+   "rep formulas": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "pivot",
+  "rep": 1,
+  "preview": true,
+  "secs": 5.0,
+  "turns": 4,
+  "tokens": 127552,
+  "output_tokens": 555,
+  "cost": 0.072202,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "pivot": true,
+   "grand total": true,
+   "pivot chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "stats",
+  "rep": 1,
+  "preview": true,
+  "secs": 10.7,
+  "turns": 4,
+  "tokens": 129535,
+  "output_tokens": 1532,
+  "cost": 0.08584,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "regression",
+  "rep": 1,
+  "preview": true,
+  "secs": 15.3,
+  "turns": 6,
+  "tokens": 219984,
+  "output_tokens": 1940,
+  "cost": 0.1018879,
+  "subtype": "success",
+  "tool_calls": 4,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Grep",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true,
+   "scatter chart": true
+  },
+  "passed": 3,
+  "total": 3
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "top10",
+  "rep": 1,
+  "preview": true,
+  "secs": 14.4,
+  "turns": 4,
+  "tokens": 130183,
+  "output_tokens": 1680,
+  "cost": 0.0891484,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "values": true,
+   "formulas": true
+  },
+  "passed": 2,
+  "total": 2
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "growth",
+  "rep": 1,
+  "preview": true,
+  "secs": 11.5,
+  "turns": 4,
+  "tokens": 129703,
+  "output_tokens": 1537,
+  "cost": 0.08630020000000001,
+  "subtype": "success",
+  "tool_calls": 2,
+  "tools": [
+   "Skill",
+   "Bash"
+  ],
+  "checks": {
+   "2024": true,
+   "2025": true,
+   "yoy": true,
+   "moving avg": true,
+   "formulas": true,
+   "bar chart": true
+  },
+  "passed": 6,
+  "total": 6
+ },
+ {
+  "label": "opt2",
+  "model": "sonnet",
+  "case": "cleaning",
+  "rep": 1,
+  "preview": true,
+  "secs": 9.8,
+  "turns": 5,
+  "tokens": 174915,
+  "output_tokens": 1073,
+  "cost": 0.08826740000000001,
+  "subtype": "success",
+  "tool_calls": 3,
+  "tools": [
+   "Skill",
+   "Bash",
+   "Bash"
+  ],
+  "checks": {
+   "dedupe": true,
+   "clean names": true,
+   "formulas": true,
+   "freeze": true,
+   "filter": true
+  },
+  "passed": 5,
+  "total": 5
+ }
+]

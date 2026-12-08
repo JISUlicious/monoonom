@@ -1,8 +1,13 @@
 # Batch edit format (`xl.py apply`)
 
-A JSON array of edits, applied in order. Consecutive edits form one batch (one undo); each
-`insertRows`/`deleteRows`/`insertCols`/`deleteCols`/`sort` is its own batch because it moves the
-coordinates the following edits refer to (write later edits in post-insert coordinates).
+A JSON array of edits, applied in order (`xl.py apply - <<'EOF'` … `EOF` sends it through stdin).
+Consecutive edits form one batch (one undo); each `insertRows`/`deleteRows`/`insertCols`/
+`deleteCols`/`sort` is its own batch because it moves the coordinates the following edits refer to
+(write later edits in post-insert coordinates), and each sheet add/rename/copy/move/delete is its own
+batch so the edits after it can use the sheet. `apply` ends with `results:` for every range a `set`
+filled with formulas (cell count, errors with their cells, sample values); no errors means the
+formulas computed. If an edit fails after earlier batches were applied, the message names the edits
+already applied and the one to resend from.
 
 ```json
 [
@@ -24,7 +29,8 @@ coordinates the following edits refer to (write later edits in post-insert coord
 | `hide` / `unhide` | `range` of columns (`"B:C"`) or rows (`"3:5"`) |
 | `freeze` | `sheet`, `cell` (`null` to unfreeze) |
 | `filter` | `range` (`null` to remove), `sheet` |
-| `chart` | `data`, `type`, `title`, `at`, `sheet`, `legend`, `width`, `height`, `xTitle`, `yTitle`, `byRows` |
+| `chart` | `data`, `type`, `title`, `at`, `sheet`, `legend`, `width`, `height`, `xTitle`, `yTitle`, `byRows`. `data` may be separate columns `"Sales!F1:F601,Sales!E1:E601"`: the first gives the categories (scatter: X), each other one a series named by its header. `"pivot": NAME` (or `true` for the pivot made just before in the same apply) makes a pivot chart. |
+| `pivot` | `source` (a cell or range of the data with its header), `rows`, `cols`, `values` (`"Revenue:sum"`, several comma-separated; fn sum/count/average/max/min/product), `filters`, `at` (`'Pivot!A3'`; a missing sheet is created), `name`, `lang` (`"ko"`: Korean labels). Same as `xl.py pivot add`. |
 | `deleteChart` | `sheet`, `id` or `index` |
 | `insertRows` / `deleteRows` | `sheet`, `at` (`"5"` or `"5:7"`), `count` |
 | `insertCols` / `deleteCols` | `sheet`, `at` (`"C"` or `"C:D"`), `count` |
@@ -49,7 +55,8 @@ coordinates the following edits refer to (write later edits in post-insert coord
 
 Style keys: `b`, `i`, `u` (true or "double"), `st`, `fs`, `ff`, `fc`, `bg`, `ha`, `va`, `wrap`, `ind`,
 `rot`, `nf`, and borders `bt`/`bb`/`bl`/`br` as `{"s": "thin", "c": "#000000"}`. A key set to `null`
-or `false` removes it.
+or `false` removes it. Long names are accepted too: `bold`, `italic`, `underline`, `fontSize`,
+`font`, `color`/`fontColor`, `fill`/`background`, `numberFormat`, `align`, `valign`, `wrapText`.
 
 Ranges may include a sheet (`'My Sheet'!A1:B2`); without one, the workbook's active sheet is used
 unless the edit has `"sheet"`.
